@@ -3,15 +3,17 @@ unit Main;
 interface
 
 uses
-  cxControls, Vcl.Forms, Vcl.Controls, cxTextEdit, cxMemo, cxGraphics, cxLookAndFeels, cxLookAndFeelPainters,
-  cxContainer, cxEdit, System.Classes, dxAI, SmartCoreAI.Types, SmartCoreAI.Driver.OpenAI, SmartCoreAI.Driver.Gemini,
-  dxSmartCoreAI;
+  System.SysUtils, cxControls, Vcl.Forms, Vcl.Controls, cxTextEdit, cxMemo, cxGraphics, cxLookAndFeels,
+  cxLookAndFeelPainters, cxContainer, cxEdit, System.Classes, dxAI, SmartCoreAI.Types,
+  SmartCoreAI.Driver.OpenAI, SmartCoreAI.Driver.Gemini,
+  dxSmartCoreAI, System.JSON.Types, System.JSON, SmartCoreAI.Exceptions,
+  SmartCoreAI.Mapping, SmartCoreAI.Driver.Models, SmartCoreAI.Comp;
 
 type
   TSmartCoreAIDemoMainForm = class(TForm)
     cxMemo: TcxMemo;
-    OpenAIDriver: TAIOpenAIDriver;
-    GeminiDriver: TAIGeminiDriver;
+    AIConnection1: TAIConnection;
+    AIChatAgent1: TAIChatAgent;
     procedure FormCreate(Sender: TObject);
   end;
 
@@ -26,12 +28,10 @@ procedure TSmartCoreAIDemoMainForm.FormCreate(Sender: TObject);
 var
   Client: TdxAIChatClient;
 begin
-  // OpenAI
-  // Client := TdxSmartCoreAIChatClient.Create(OpenAIDriver);
+  if AIChatAgent1.Model.IsEmpty then
+    AIChatAgent1.Model := 'gpt-5-nano';
 
-  // Google Gemini
-  // Client := TdxSmartCoreAIChatClient.Create(GeminiDriver);
-
+  Client := TdxSmartCoreAIChatClient.Create(AIChatAgent1);
   TdxAIChatClients.AddChatClient(Client);
 end;
 
