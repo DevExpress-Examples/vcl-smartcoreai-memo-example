@@ -3,9 +3,9 @@ unit dxSmartCoreAI;
 interface
 
 uses
-  System.Threading, System.SyncObjs, System.Classes, System.SysUtils,
+  System.Threading, System.Classes, System.SysUtils,
   dxAI, dxAI.Commands.Text,
-  SmartCoreAI.Comp.Connection, SmartCoreAI.Types, SmartCoreAI.Comp.Chat;
+  SmartCoreAI.Comp;
 
 type
 
@@ -13,21 +13,14 @@ type
 
   TdxSmartCoreAIChatClient = class(TdxAIChatClient)
   private
-    FConnection: TAIConnection;
-    FRequest: TAIChatRequest;
-    FResponseEvent: TEvent;
-    FLastResponse: string;
-    FLastError: string;
+    FAgent: TAIChatAgent;
     function ConvertResponse(const AResponseText: string): TdxAIChatResponse;
     function ConvertError(const AErrorMessage: string): TdxAIChatResponse;
     function GetCombinedPrompt(const AMessages: IEnumerable<TdxAIChatMessage>): string;
     function PerformChatRequest(const AMessages: IEnumerable<TdxAIChatMessage>;
       const AOptions: TdxAIChatOptions): TdxAIChatResponse;
-    procedure ResponseHandler(ASender: TObject; const AText: string);
-    procedure ErrorHandler(ASender: TObject; const AErrorMessage: string);
   public
-    constructor Create(ADriver: TAIDriver);
-    destructor Destroy; override;
+    constructor Create(AAgent: TAIChatAgent);
     function GetResponseAsync(const AMessages: IEnumerable<TdxAIChatMessage>; const AOptions: TdxAIChatOptions = nil;
       const ACancellationToken: TObject = nil): IFuture<TdxAIChatResponse>; override;
   end;
@@ -36,24 +29,12 @@ implementation
 
 { TdxSmartCoreAIChatClient }
 
-constructor TdxSmartCoreAIChatClient.Create(ADriver: TAIDriver);
+constructor TdxSmartCoreAIChatClient.Create(AAgent: TAIChatAgent);
 begin
   inherited Create;
-  FConnection := TAIConnection.Create(nil);
-  FRequest := TAIChatRequest.Create(nil);
-  FResponseEvent := TEvent.Create;
-  FRequest.OnResponse := ResponseHandler;
-  FRequest.OnError := ErrorHandler;
-  FConnection.Driver := ADriver;
-  FRequest.Connection := FConnection;
-end;
-
-destructor TdxSmartCoreAIChatClient.Destroy;
-begin
-  FResponseEvent.Free;
-  FConnection.Free;
-  FRequest.Free;
-  inherited;
+  if AAgent = nil then
+    raise EArgumentException.Create('AAgent cannot be nil');
+  FAgent := AAgent;
 end;
 
 function TdxSmartCoreAIChatClient.GetResponseAsync(const AMessages: IEnumerable<TdxAIChatMessage>;
@@ -102,33 +83,22 @@ function TdxSmartCoreAIChatClient.PerformChatRequest(const AMessages: IEnumerabl
   const AOptions: TdxAIChatOptions): TdxAIChatResponse;
 var
   ACombinedPrompt: string;
+  AAIAgentResult: TAIAgentResult;
 begin
-  FResponseEvent.ResetEvent;
-  FLastError := '';
-  FLastResponse := '';
-  ACombinedPrompt := GetCombinedPrompt(AMessages);
-  FRequest.Chat(ACombinedPrompt);
-  if FResponseEvent.WaitFor(60_000) <> wrTimeout then
-  begin
-    if FLastError <> '' then
-      Result := ConvertError(FLastError)
-    else
-      Result := ConvertResponse(FLastResponse)
-  end
-  else
-    raise Exception.Create('Timeout for a response from the model has been reached.');
-end;
-
-procedure TdxSmartCoreAIChatClient.ResponseHandler(ASender: TObject; const AText: string);
-begin
-  FLastResponse := AText;
-  FResponseEvent.SetEvent;
-end;
-
-procedure TdxSmartCoreAIChatClient.ErrorHandler(ASender: TObject; const AErrorMessage: string);
-begin
-  FLastError := AErrorMessage;
-  FResponseEvent.SetEvent;
+  TMonitor.Enter(FAgent);
+  try
+    FAgent.NewSession;
+    ACombinedPrompt := GetCombinedPrompt(AMessages);
+    try
+      AAIAgentResult := FAgent.Execute(ACombinedPrompt);
+      Result := ConvertResponse(AAIAgentResult.OutputText);
+    except
+      on E: Exception do
+        Result := ConvertError(E.Message);
+    end;
+  finally
+    TMonitor.Exit(FAgent);
+  end;
 end;
 
 end.

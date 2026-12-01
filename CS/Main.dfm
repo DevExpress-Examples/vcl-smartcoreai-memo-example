@@ -32,19 +32,23 @@ object SmartCoreAIDemoMainForm: TSmartCoreAIDemoMainForm
         'r for many report customizations.')
     Properties.ScrollBars = ssVertical
     TabOrder = 0
+    ExplicitWidth = 910
+    ExplicitHeight = 539
     Height = 571
     Width = 920
   end
-  object OpenAIDriver: TAIOpenAIDriver
-    Params.Strings = (
-      'Model=gpt-4o-mini')
-    SynchronizeEvents = False
-    Left = 40
-    Top = 80
+  object AIConnection1: TAIConnection
+    DriverName = 'OpenAI'
+    Left = 64
+    Top = 88
   end
-  object GeminiDriver: TAIGeminiDriver
-    SynchronizeEvents = False
-    Left = 128
-    Top = 80
+  object AIChatAgent1: TAIChatAgent
+    Connection = AIConnection1
+    Tools.Functions = <>
+    Tools.Agents = <>
+    Tools.MCPServers = <>
+    Skills = <>
+    Left = 112
+    Top = 88
   end
 end
