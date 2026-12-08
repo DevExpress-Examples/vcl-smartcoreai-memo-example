@@ -15,11 +15,10 @@ type
   private
     FAgent: TAIChatAgent;
     FThreadPool: TThreadPool;
+    procedure CancelAgent;
     function ConvertResponse(const AResponseText: string): TdxAIChatResponse;
     function ConvertError(const AErrorMessage: string): TdxAIChatResponse;
     function GetCombinedPrompt(const AMessages: IEnumerable<TdxAIChatMessage>): string;
-    function PerformChatRequest(const AMessages: IEnumerable<TdxAIChatMessage>;
-      const AOptions: TdxAIChatOptions; const ATask: ITask): TdxAIChatResponse;
     function ExecuteAgent(const APrompt: string; const ATask: ITask): TdxAIChatResponse;
   public
     constructor Create(AAgent: TAIChatAgent);
@@ -45,17 +44,25 @@ end;
 
 destructor TdxSmartCoreAIChatClient.Destroy;
 begin
+  CancelAgent;
   FThreadPool.Free;
   inherited Destroy;
+end;
+
+procedure TdxSmartCoreAIChatClient.CancelAgent;
+begin
+  if FAgent.IsBusy then
+    FAgent.Cancel;
 end;
 
 function TdxSmartCoreAIChatClient.GetResponseAsync(const AMessages: IEnumerable<TdxAIChatMessage>;
   const AOptions: TdxAIChatOptions; const ACancellationToken: TObject): IFuture<TdxAIChatResponse>;
 begin
+  CancelAgent;
   Result := TTask.Future<TdxAIChatResponse>(
     function: TdxAIChatResponse
     begin
-      Result := PerformChatRequest(AMessages, AOptions, TTask.CurrentTask);
+      Result := ExecuteAgent(GetCombinedPrompt(AMessages), TTask.CurrentTask);
     end, FThreadPool);
 end;
 
@@ -91,31 +98,6 @@ begin
   end;
 end;
 
-function TdxSmartCoreAIChatClient.PerformChatRequest(const AMessages: IEnumerable<TdxAIChatMessage>;
-  const AOptions: TdxAIChatOptions; const ATask: ITask): TdxAIChatResponse;
-var
-  ACombinedPrompt: string;
-  AExecution: IFuture<TdxAIChatResponse>;
-begin
-  ACombinedPrompt := GetCombinedPrompt(AMessages);
-  AExecution := TTask.Future<TdxAIChatResponse>(
-    function: TdxAIChatResponse
-    begin
-      Result := ExecuteAgent(ACombinedPrompt, ATask);
-    end);
-  while not AExecution.Wait(50) do
-    if ATask.Status = TTaskStatus.Canceled then
-    begin
-      TTask.Run(
-        procedure
-        begin
-          FAgent.Cancel;
-        end);
-      Exit(nil);
-    end;
-  Result := AExecution.Value;
-end;
-
 function TdxSmartCoreAIChatClient.ExecuteAgent(const APrompt: string; const ATask: ITask): TdxAIChatResponse;
 var
   AAIAgentResult: TAIAgentResult;
@@ -128,7 +110,7 @@ begin
     FAgent.NewSession;
     try
       AAIAgentResult := FAgent.Execute(APrompt);
-      if ATask.Status <> TTaskStatus.Canceled then
+      if (ATask.Status <> TTaskStatus.Canceled) and (AAIAgentResult <> nil) then
         Result := ConvertResponse(AAIAgentResult.OutputText);
     except
       on E: Exception do

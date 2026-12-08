@@ -15,6 +15,9 @@ type
     AIConnection1: TAIConnection;
     AIChatAgent1: TAIChatAgent;
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+  private
+    FClient: TdxAIChatClient;
   end;
 
 var
@@ -25,14 +28,17 @@ implementation
 {$R *.dfm}
 
 procedure TSmartCoreAIDemoMainForm.FormCreate(Sender: TObject);
-var
-  Client: TdxAIChatClient;
 begin
   if AIChatAgent1.Model.IsEmpty then
     AIChatAgent1.Model := 'gpt-5-nano';
 
-  Client := TdxSmartCoreAIChatClient.Create(AIChatAgent1);
-  TdxAIChatClients.AddChatClient(Client);
+  FClient := TdxSmartCoreAIChatClient.Create(AIChatAgent1);
+  TdxAIChatClients.AddChatClient(FClient);
+end;
+
+procedure TSmartCoreAIDemoMainForm.FormDestroy(Sender: TObject);
+begin
+  TdxAIChatClients.DeleteChatClient(FClient);
 end;
 
 end.

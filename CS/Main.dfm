@@ -11,6 +11,7 @@ object SmartCoreAIDemoMainForm: TSmartCoreAIDemoMainForm
   Font.Name = 'Segoe UI'
   Font.Style = []
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
   object cxMemo: TcxMemo
     Left = 0
