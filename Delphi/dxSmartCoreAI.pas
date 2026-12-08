@@ -19,7 +19,7 @@ type
     function ConvertResponse(const AResponseText: string): TdxAIChatResponse;
     function ConvertError(const AErrorMessage: string): TdxAIChatResponse;
     function GetCombinedPrompt(const AMessages: IEnumerable<TdxAIChatMessage>): string;
-    function ExecuteAgent(const APrompt: string; const ATask: ITask): TdxAIChatResponse;
+    function ExecuteAgent(const APrompt: string): TdxAIChatResponse;
   public
     constructor Create(AAgent: TAIChatAgent);
     destructor Destroy; override;
@@ -62,7 +62,7 @@ begin
   Result := TTask.Future<TdxAIChatResponse>(
     function: TdxAIChatResponse
     begin
-      Result := ExecuteAgent(GetCombinedPrompt(AMessages), TTask.CurrentTask);
+      Result := ExecuteAgent(GetCombinedPrompt(AMessages));
     end, FThreadPool);
 end;
 
@@ -98,11 +98,13 @@ begin
   end;
 end;
 
-function TdxSmartCoreAIChatClient.ExecuteAgent(const APrompt: string; const ATask: ITask): TdxAIChatResponse;
+function TdxSmartCoreAIChatClient.ExecuteAgent(const APrompt: string): TdxAIChatResponse;
 var
   AAIAgentResult: TAIAgentResult;
+  ATask: ITask;
 begin
   Result := nil;
+  ATask := TTask.CurrentTask;
   TMonitor.Enter(FAgent);
   try
     if ATask.Status = TTaskStatus.Canceled then
