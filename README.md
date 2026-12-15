@@ -17,34 +17,18 @@ VCL developers can switch between different AI providers and execute commands th
 ## Prerequisites
 
 - Microsoft Windows 10 or newer
-- Embarcadero RAD Studio IDE 13.0 or newer (Community Edition is not supported)
-- The [SmartCore AI Components](https://blogs.embarcadero.com/introducing-the-smartcore-ai-components-pack/) package installed from GetIt
-- DevExpress VCL Components v25.1.3 or newer
+* Embarcadero RAD Studio IDE 13.2 or newer (Community Edition is not supported)
+* [SmartCore AI Components 1.1](https://blogs.embarcadero.com/introducing-the-new-smartcore-ai-components-pack-1-1-for-rad-studio-13-2/) installed from [GetIt](https://getitnow.embarcadero.com/SmartCoreAI-1.1/)
+* DevExpress VCL Components v25.2.3 or newer
 
 ## Run the Example
 
-To connect to an AI provider within this sample project, you must:
+To connect this sample project to an AI service provider, you must:
 
 1. Open the main form in **Designer** mode.
-2. Select the OpenAI or Google Gemini provider component.
-3. Expand the `Params` node in the **Object Inspector** and paste a valid API key into the `APIKey` input box.
-4. Uncomment the `TdxSmartCoreAIChatClient.Create` call for the target AI provider:
-
-```
-procedure TSmartCoreAIDemoMainForm.FormCreate(Sender: TObject);
-var
-  Client: TdxAIChatClient;
-begin
-  // OpenAI
-  // Client := TdxSmartCoreAIChatClient.Create(OpenAIDriver);
-
-  // Google Gemini
-  // Client := TdxSmartCoreAIChatClient.Create(GeminiDriver);
-
-  TdxAIChatClients.AddChatClient(Client);
-end;
-
-```
+2. Select the `TAIConnection` component.
+3. Specify the desired AI provider (`OpenAI` or `Gemini`) using the `DriverName` provider.
+4. Expand the `Params` node in the **Object Inspector** and paste a valid API key into the `APIKey` input box.
 
 > [!NOTE]
 > DevExpress AI-powered Extensions follow the "bring your own key" principle. DevExpress does not offer a REST API and does not ship any built-in LLMs/SLMs. You need an active subscription for the required AI service to obtain the REST API endpoint, key, and model deployment name. These variables must be specified at application startup to register AI clients and enable DevExpress AI-powered Extensions in your application.
